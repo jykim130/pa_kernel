@@ -1,0 +1,53 @@
+push a
+push b
+push c
+stack
+
+push a
+push b
+push c
+pop
+pop
+stack
+
+pop
+push a
+pop
+pop
+push b
+stack
+
+enqueue a
+enqueue b
+enqueue c
+queue
+
+enqueue a
+enqueue b
+enqueue c
+dequeue
+dequeue
+queue
+
+dequeue
+enqueue a
+dequeue
+dequeue
+enqueue b
+queue
+
+push s1
+enqueue q1
+push s2
+enqueue q2
+pop
+dequeue
+push s3
+enqueue q3
+stack
+queue
+
+push 0123456789012345678901234567890123456789012345678901234567890123456789012345678
+enqueue abcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghi
+pop
+dequeue

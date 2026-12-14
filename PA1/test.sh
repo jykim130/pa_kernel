@@ -1,0 +1,139 @@
+#!/usr/bin/env bash
+#
+# test.sh: pa1.c를 빌드하고 testcases.txt의 테스트케이스를 채점한다.
+#
+#   bash test.sh          전체 테스트
+#   bash test.sh 3        3번만
+#
+# 테스트케이스는 testcases.txt에 추가한다. 빈 줄로 테스트케이스를 구분한다.
+# 정답은 이 스크립트가 명령을 보고 계산하므로 따로 적지 않는다.
+
+TARGET=pa1
+SOURCE=pa1.c
+CASES=testcases.txt
+TIME_LIMIT=3	# 초
+
+cd "$(dirname "$0")" || exit 1
+
+only=${1:-}
+if (($# > 1)) || [[ $only == *[!0-9]* ]]; then
+	echo "사용법: bash test.sh [테스트 번호]"
+	exit 1
+fi
+if [[ ! -f $CASES ]]; then
+	echo "$CASES 파일이 없습니다."
+	exit 1
+fi
+
+if [[ -t 1 ]]; then
+	RED=$'\e[31m' GREEN=$'\e[32m' RESET=$'\e[0m'
+else
+	RED="" GREEN="" RESET=""
+fi
+
+tmp=$(mktemp -d) || exit 1
+trap 'rm -rf "$tmp"' EXIT
+
+# 테스트케이스마다 입력(번호.in)과 정답(번호.ans)을 만들고 "번호 첫줄 끝줄"을 출력한다
+split_cases() {
+	LC_ALL=C awk -v dir="$tmp" -v file="$CASES" '
+	function finish() {
+		if (!open) return
+		close(in_file); close(ans_file)
+		print n, first, last
+		open = 0
+	}
+	function bad(why) {
+		printf "%s %d번째 줄: %s: %s\n", file, NR, why, $0 > (dir "/bad")
+		failed = 1
+		exit
+	}
+
+	NR == 1 { sub(/^\357\273\277/, "") }
+	{ gsub(/\r/, ""); gsub(/^[ \t]+|[ \t]+$/, "") }
+	$0 == "" { finish(); next }
+
+	!open {
+		open = 1; n++; first = NR
+		top = 0; front = 1; rear = 0
+		in_file = dir "/" n ".in"; ans_file = dir "/" n ".ans"
+		printf "" > ans_file
+	}
+	{ last = NR; print > in_file }
+
+	$1 == "push" || $1 == "enqueue" {
+		if (NF != 2) bad("문자열을 공백 없이 하나만 써야 합니다")
+		if (length($2) > 79) bad("문자열은 79자까지입니다")
+		if ($1 == "push") stack[++top] = $2
+		else queue[++rear] = $2
+		next
+	}
+	NF != 1 { bad("잘못된 명령입니다") }
+	$1 == "pop" { print "pop: " (top > 0 ? stack[top--] : "empty") > ans_file; next }
+	$1 == "dequeue" { print "dequeue: " (front <= rear ? queue[front++] : "empty") > ans_file; next }
+	$1 == "stack" {
+		print "[stack]" > ans_file
+		for (i = 1; i <= top; i++) print stack[i] > ans_file
+		next
+	}
+	$1 == "queue" {
+		print "[queue]" > ans_file
+		for (i = front; i <= rear; i++) print queue[i] > ans_file
+		next
+	}
+	{ bad("잘못된 명령입니다") }
+	END { if (!failed) finish() }
+	' "$CASES"
+}
+
+# run_case 번호: 출력이 정답과 같고 프로그램이 오류 없이 끝나면 성공
+run_case() {
+	local code
+
+	ASAN_OPTIONS=detect_leaks=1 timeout -k 1 "$TIME_LIMIT" "./$TARGET" \
+		< "$tmp/$1.in" 2> /dev/null | head -c 1000000 | tr -d '\0' |
+		sed 's/[[:space:]]*$//' > "$tmp/out"	# 줄 끝의 공백은 비교하지 않는다
+	code=${PIPESTATUS[0]}
+	((code == 0)) && cmp -s "$tmp/$1.ans" "$tmp/out"
+}
+
+# 빌드
+if ! make > "$tmp/build" 2>&1; then
+	echo "${RED}빌드에 실패했습니다.${RESET}"
+	cat "$tmp/build"
+	exit 1
+fi
+grep -A 3 'warning:' "$tmp/build"
+
+split_cases > "$tmp/list"
+if [[ -s $tmp/bad ]]; then
+	cat "$tmp/bad"
+	exit 1
+fi
+
+total=0 correct=0
+while read -r number first last; do
+	[[ -n $only ]] && ((10#$only != number)) && continue
+	total=$((total + 1))
+	if run_case "$number"; then
+		correct=$((correct + 1))
+		result="${GREEN}정답입니다${RESET}"
+	else
+		result="${RED}오답입니다${RESET}"
+	fi
+	echo "테스트 $number ($CASES $first~$last번째 줄): $result"
+done < "$tmp/list"
+
+if ((total == 0)); then
+	echo "실행할 테스트케이스가 없습니다. $CASES에는 $(wc -l < "$tmp/list")개가 있습니다."
+	exit 1
+fi
+echo "$total개 중 $correct개 정답"
+
+# 규칙: list_head의 next와 prev를 직접 쓰지 않는다 (주석은 검사하지 않음)
+if sed -E 's://.*$::; s:/\*[^*]*\*/::g; /^[[:space:]]*\/?\*/d' "$SOURCE" |
+	grep -qE '(->|\.)[[:space:]]*(next|prev)\b'; then
+	echo "${RED}규칙 위반:${RESET} $SOURCE에서 next 또는 prev를 직접 사용했습니다."
+	exit 1
+fi
+((correct == total))

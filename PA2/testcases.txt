@@ -1,0 +1,70 @@
+open
+write 3 hello
+lseek 3 0
+read 3 5
+
+open
+write 3 helloworld
+read 3 5
+lseek 3 0
+read 3 4
+read 3 4
+read 3 4
+read 3 4
+
+open
+write 3 hello
+lseek 3 1
+write 3 XY
+ioctl 3 size
+lseek 3 0
+read 3 100
+
+open
+open
+write 3 abcdef
+read 4 2
+read 4 2
+lseek 3 1
+read 3 3
+read 4 2
+close 4
+open
+read 4 6
+
+open
+write 3 0123456789012345678901234567890123456789
+write 3 a
+ioctl 3 size
+lseek 3 30
+write 3 xyz
+lseek 3 0
+read 3 100
+
+open
+ioctl 3 size
+write 3 hello
+ioctl 3 size
+ioctl 3 unknown
+ioctl 3 clear
+ioctl 3 size
+lseek 3 0
+read 3 5
+
+open
+badwrite 3 5
+ioctl 3 size
+write 3 hello
+lseek 3 0
+badread 3 5
+read 3 5
+badread 3 5
+
+open
+write 3 hello
+ioctl 3 clear
+read 3 5
+write 3 abc
+ioctl 3 size
+lseek 3 0
+read 3 100

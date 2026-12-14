@@ -1,0 +1,43 @@
+enqueue 10
+enqueue 20
+enqueue 30
+count
+dequeue
+dequeue
+count
+
+dequeue
+enqueue 1
+dequeue
+dequeue
+enqueue 2
+count
+dequeue
+
+enqueue 1
+enqueue 2
+enqueue 3
+flush
+count
+flush
+enqueue 4
+flush
+
+produce 4 20000
+count
+
+produce 1 80000
+consume 4
+count
+
+run 4 4 20000
+count
+
+runflush 4 4 20000
+count
+
+run 1 7 20000
+runflush 7 1 10000
+produce 8 5000
+run 2 2 20000
+count
