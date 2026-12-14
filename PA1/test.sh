@@ -136,4 +136,7 @@ if sed -E 's://.*$::; s:/\*[^*]*\*/::g; /^[[:space:]]*\/?\*/d' "$SOURCE" |
 	echo "${RED}규칙 위반:${RESET} $SOURCE에서 next 또는 prev를 직접 사용했습니다."
 	exit 1
 fi
-((correct == total))
+((correct == total)) || exit 1
+if [[ -z $only ]]; then
+	echo "${GREEN}모든 테스트를 통과했습니다!${RESET}"
+fi

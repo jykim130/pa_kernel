@@ -160,4 +160,7 @@ if ((total == 0)); then
 fi
 echo "$total개 중 $correct개 정답"
 
-((correct == total))
+((correct == total)) || exit 1
+if [[ -z $only ]]; then
+	echo "${GREEN}모든 테스트를 통과했습니다!${RESET}"
+fi
