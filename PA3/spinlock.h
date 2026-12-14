@@ -21,10 +21,10 @@ typedef struct {
 #define __SPIN_LOCK_UNLOCKED(name) { 0, NULL }
 #define DEFINE_SPINLOCK(name) spinlock_t name = __SPIN_LOCK_UNLOCKED(name)
 
-/* 이 스레드가 잡고 있는 스핀락의 수. main.c에 있다 */
+/* 이 스레드가 잡고 있는 스핀락의 수. main.c 참고 */
 extern __thread int preempt_count;
 
-/* 락이 보호하는 데이터를 검사하는 함수. main.c에 있다 */
+/* 락이 보호하는 데이터를 검사하는 함수. main.c 참고 */
 void check_after_lock(spinlock_t *lock);
 void save_before_unlock(spinlock_t *lock);
 
@@ -48,7 +48,7 @@ static inline void spin_lock(spinlock_t *lock)
 	if (__atomic_load_n(&lock->owner, __ATOMIC_RELAXED) == &preempt_count)
 		__bug("이미 잡은 스핀락을 다시 잡으려고 했습니다");
 
-	/* 락을 잡기 직전에 다른 스레드가 먼저 실행되는 경우를 자주 만든다 */
+	/* 락을 잡기 직전에 다른 스레드가 먼저 실행되는 경우들 */
 	sched_yield();
 
 	/* 락이 풀릴 때까지 CPU를 쓰면서 계속 확인한다 */
@@ -76,7 +76,7 @@ static inline void spin_unlock(spinlock_t *lock)
 	__atomic_store_n(&lock->locked, 0, __ATOMIC_RELEASE);
 }
 
-/* 잠들 수 있는 함수의 맨 앞에서 부른다 */
+/* 잠들 수 있는 함수의 맨 앞에서 부릅니다 */
 static inline void might_sleep(void)
 {
 	if (preempt_count)
