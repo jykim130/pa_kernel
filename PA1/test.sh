@@ -130,8 +130,35 @@ if ((total == 0)); then
 fi
 echo "$total개 중 $correct개 정답"
 
+# strip_comments < 파일: 주석을 공백으로 바꿔 출력한다. 문자열과 문자 상수 안은 그대로 둔다
+strip_comments() {
+	LC_ALL=C awk '
+	{
+		line = $0; out = ""; i = 1; n = length(line)
+		while (i <= n) {
+			c = substr(line, i, 1); two = substr(line, i, 2)
+			if (in_comment) {
+				if (two == "*/") { in_comment = 0; out = out " "; i += 2 } else i++
+			} else if (two == "/*") {
+				in_comment = 1; i += 2
+			} else if (two == "//") {
+				break
+			} else if (c == "\"" || c == "\047") {
+				j = i + 1
+				while (j <= n && substr(line, j, 1) != c)
+					j += substr(line, j, 1) == "\\" ? 2 : 1
+				out = out substr(line, i, j - i + 1); i = j + 1
+			} else {
+				out = out c; i++
+			}
+		}
+		print out
+	}
+	'
+}
+
 # 규칙: list_head의 next와 prev를 직접 쓰지 않는다 (주석은 검사하지 않음)
-if sed -E 's://.*$::; s:/\*[^*]*\*/::g; /^[[:space:]]*\/?\*/d' "$SOURCE" |
+if strip_comments < "$SOURCE" |
 	grep -qE '(->|\.)[[:space:]]*(next|prev)\b'; then
 	echo "${RED}규칙 위반:${RESET} $SOURCE에서 next 또는 prev를 직접 사용했습니다."
 	exit 1
